@@ -1,0 +1,375 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#5b45e0">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<title>Test mashqi</title>
+<style>
+:root{--bg:#f4f3ff;--card:#fff;--ink:#1a1a1a;--mut:#6f7275;--line:#e2e0f5;--acc:#5b45e0;--ok:#eaf6ee;--okb:#24884a;--no:#fcecea;--nob:#c23b34;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#14122b;--card:#1f1c3d;--ink:#ececea;--mut:#94979a;--line:#353160;--acc:#a797ff;--ok:#17301f;--okb:#5cbf80;--no:#38201f;--nob:#ec7d76;color-scheme:dark}}
+:root[data-t=dark]{--bg:#14122b;--card:#1f1c3d;--ink:#ececea;--mut:#94979a;--line:#353160;--acc:#a797ff;--ok:#17301f;--okb:#5cbf80;--no:#38201f;--nob:#ec7d76;color-scheme:dark}
+:root[data-t=light]{--bg:#f4f3ff;--card:#fff;--ink:#1a1a1a;--mut:#6f7275;--line:#e2e0f5;--acc:#5b45e0;--ok:#eaf6ee;--okb:#24884a;--no:#fcecea;--nob:#c23b34;color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,'Segoe UI',sans-serif}
+main{max-width:600px;margin:auto;padding:40px 20px}
+h1{font-size:1.5rem;font-weight:600;letter-spacing:-.02em;margin:0 0 28px}
+h2{font-size:1rem;font-weight:600;margin:0 0 6px;overflow-wrap:anywhere}
+.box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px;margin-bottom:12px}
+button,input,select{font:inherit;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:8px;padding:9px 14px}
+select{width:100%;background:var(--card)}input[type=file]{width:100%;border-style:dashed}
+button{cursor:pointer;min-height:44px}button:hover{border-color:var(--mut)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.main{background:var(--ink);border-color:var(--ink);color:var(--bg);font-weight:600}
+.opt{display:flex;gap:12px;align-items:center;width:100%;text-align:left;margin:8px 0;padding:12px 14px}
+.bub{flex:none;width:24px;color:var(--mut);font-weight:600;font-size:.85rem}
+.opt.sel{border-color:var(--acc)}.opt.sel .bub{color:var(--acc)}
+.opt.ok{background:var(--ok);border-color:var(--okb)}.opt.ok .bub{color:var(--okb)}
+.opt.no{background:var(--no);border-color:var(--nob)}.opt.no .bub{color:var(--nob)}
+label{display:block;margin:12px 0}label input[type=number]{width:100px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.mut{color:var(--mut);font-size:.875rem}
+progress{display:block;width:100%;height:3px;margin-bottom:20px;border:0;appearance:none;background:var(--line)}
+progress::-webkit-progress-bar{background:var(--line)}
+progress::-webkit-progress-value{background:var(--acc)}
+progress::-moz-progress-bar{background:var(--acc)}
+.q{white-space:pre-wrap;font-weight:600;font-size:1.1rem;margin-top:0}
+h1{background:linear-gradient(100deg,#5b45e0,#d9468f);color:#fff;padding:18px 20px;border-radius:14px;overflow-wrap:anywhere}
+.main{background:linear-gradient(100deg,#5b45e0,#c2367d);border:0;color:#fff}
+.opt{--c:#2f6fed}.opt:nth-of-type(4n+2){--c:#d9468f}.opt:nth-of-type(4n+3){--c:#d97706}.opt:nth-of-type(4n){--c:#0d9488}
+.opt{border-left:5px solid var(--c)}.opt .bub{width:28px;height:28px;border-radius:8px;background:var(--c);color:#fff;display:grid;place-items:center}
+.opt.ok{--c:#1f8a4c}.opt.no{--c:#c23b34}.opt.sel{--c:#5b45e0;background:color-mix(in srgb,var(--acc) 15%,transparent)}
+.opt.ok .bub,.opt.no .bub,.opt.sel .bub{color:#fff}
+</style>
+
+</head>
+<body>
+<main id="app"></main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+<script>
+const KEY='testMashq1', app=document.getElementById('app');
+let db={banks:[],session:null};
+try{db=JSON.parse(localStorage.getItem(KEY))||db}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){alert("Saqlab bo‘lmadi: brauzer xotirasi to‘la yoki yopiq.")}}
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const $=id=>document.getElementById(id);
+
+/* To‘g‘ri javoblar massiv ko‘rinishida saqlanadi: bir yoki bir nechta variant */
+function parseHemis(t){
+  return t.split(/\+{4,}/).map(b=>{
+    const p=b.split(/={4,}/).map(s=>s.trim()).filter(Boolean);
+    const raw=p.slice(1), a=[];
+    raw.forEach((v,i)=>{if(v.startsWith('#'))a.push(i)});
+    return {q:p[0],o:raw.map(v=>v.replace(/^#\s*/,'')),a};
+  });
+}
+/* 2-format: 1. savol / *A) to‘g‘ri variant (bir nechta * mumkin) */
+function parseNumbered(t){
+  const res=[];let c=null;
+  for(let line of t.split('\n')){
+    line=line.trim();if(!line)continue;
+    let m;
+    if(c&&(m=line.match(/^(?:to['‘’`]?g['‘’`]?ri\s+)?(?:javob|answer|ответ)\s*[:\-]\s*([A-HА-Г](?:\s*[,; ]\s*[A-HА-Г])*)/i))){
+      m[1].split(/[,;\s]+/).filter(Boolean).forEach(k=>{const i=c.l.indexOf(k.toUpperCase());if(i>=0&&!c.a.includes(i))c.a.push(i)});continue}
+    if(c&&(m=line.match(/^([*+#]\s*)?([A-Ha-hА-Га-г])\s*[).]\s*(.+)$/)||line.match(/^([*+#]\s*)?(-)\s+(.+)$/))){
+      let text=m[3],right=!!m[1];
+      if(/\s*[*+]$/.test(text)){right=true;text=text.replace(/\s*[*+]$/,'')}
+      if(right)c.a.push(c.o.length);
+      c.o.push(text);c.l.push(m[2].toUpperCase());continue}
+    if(c&&c.o.length&&(m=line.match(/^([*+#])\s*(.+)$/))){c.a.push(c.o.length);c.o.push(m[2]);c.l.push('');continue}
+    if(m=line.match(/^\d+\s*[).]\s*(.+)$/)){c={q:m[1],o:[],l:[],a:[]};res.push(c);continue}
+    if(c){if(c.o.length)c.o[c.o.length-1]+=' '+line;else c.q+='\n'+line}
+  }
+  return res;
+}
+/* 3-format: #savol, -noto‘g‘ri javob, +to‘g‘ri javob (bir nechta + mumkin) */
+function parseHash(t){
+  const res=[];let c=null;
+  for(let line of t.split('\n')){
+    line=line.trim();if(!line)continue;
+    if(line[0]==='#'){c={q:line.slice(1).trim(),o:[],a:[]};res.push(c)}
+    else if(!c)continue;
+    else if(line[0]==='+'||line[0]==='-'){if(line[0]==='+')c.a.push(c.o.length);c.o.push(line.slice(1).trim())}
+    else if(c.o.length)c.o[c.o.length-1]+=' '+line;
+    else c.q+=(c.q?'\n':'')+line;
+  }
+  return res;
+}
+const parse=t=>{t=t.replace(/\r/g,'');if(/={4,}/.test(t))return parseHemis(t);
+  return /^\s*#/m.test(t)&&/^\s*\+/m.test(t)&&/^\s*-/m.test(t)?parseHash(t):parseNumbered(t)};
+const correctSet=q=>Array.isArray(q.a)?q.a:[q.a];
+const isCorrect=(picked,q)=>{const a=correctSet(q).slice().sort((x,y)=>x-y),p=(Array.isArray(picked)?picked:picked===null?[]:[picked]).slice().sort((x,y)=>x-y);return a.length===p.length&&a.every((v,i)=>v===p[i])};
+
+async function readFile(f){
+  const n=f.name.toLowerCase();
+  if(n.endsWith('.txt')){
+    const buf=await f.arrayBuffer();
+    try{return new TextDecoder('utf-8',{fatal:true}).decode(buf)}catch(e){return new TextDecoder('windows-1251').decode(buf)}
+  }
+  if(n.endsWith('.docx')){
+    const arrayBuffer=await f.arrayBuffer();
+    const html=(await mammoth.convertToHtml({arrayBuffer})).value;
+    const d=new DOMParser().parseFromString(html,'text/html');
+    if(d.querySelector('li li'))d.querySelectorAll('li').forEach(li=>{
+      li.prepend(li.parentElement.closest('li')?'\n- ':'\n1. ')});
+    else return (await mammoth.extractRawText({arrayBuffer})).value;
+    d.querySelectorAll('p,li,tr,br').forEach(e=>e.append('\n'));
+    return d.body.textContent;
+  }
+  if(n.endsWith('.pdf')){
+    pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    const pdf=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise;
+    let out='';
+    for(let p=1;p<=pdf.numPages;p++){
+      let y=null;
+      for(const it of (await (await pdf.getPage(p)).getTextContent()).items){
+        if(y!==null&&Math.abs(it.transform[5]-y)>3)out+='\n';
+        out+=it.str;y=it.transform[5];
+      }
+      out+='\n';
+    }
+    return out;
+  }
+  throw new Error('Faqat txt, pdf yoki docx fayl yuklang.');
+}
+
+const setTheme=()=>{if(db.theme)document.documentElement.dataset.t=db.theme};setTheme();
+let timer;
+document.addEventListener('keydown',e=>{
+  if(e.target.matches('input,select'))return;
+  const o=app.querySelectorAll('[data-k]')[+e.key-1];if(o)o.click();
+  if(e.key==='ArrowRight'&&$('next'))$('next').click();
+});
+function backup(){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(db)],{type:'application/json'}));
+  a.download='test-mashq-zaxira.json';a.click();
+}
+async function restore(e){
+  try{
+    const d=JSON.parse(await e.target.files[0].text());
+    if(!Array.isArray(d.banks)||!d.banks.every(b=>Array.isArray(b.qs)&&Array.isArray(b.wrong)))throw 0;
+    d.banks.forEach(b=>{if(!db.banks.some(x=>x.name===b.name))db.banks.push(b)});
+    save();home();
+  }catch(err){alert('Bu zaxira fayli emas.')}
+}
+function home(){
+  document.onkeydown=null;
+  clearInterval(timer);
+  const s=db.session;
+  app.innerHTML=`<h1>Test mashqi</h1>
+  ${s?`<div class="box"><p>Tugallanmagan test: ${s.i+1}/${s.items.length}-savol</p><button class="main" id="res">Davom ettirish</button></div>`:''}
+  <div class="box"><h2>Test faylini yuklash</h2><input type="file" id="file" accept=".txt,.pdf,.docx"><p id="msg" class="mut">txt, pdf yoki docx</p></div>
+  ${db.banks.map((b,i)=>`<div class="box"><h2>${esc(b.name)}</h2><p class="mut">${b.qs.length} ta savol, xatolar: ${b.wrong.length} ta${b.hist?'<br>Oxirgi natijalar: '+b.hist.join('%, ')+'%':''}</p>
+  <div class="row"><button class="main" data-s="${i}">Test boshlash</button>${b.wrong.length?`<button data-w="${i}">Xatolar ustida ishlash</button>`:''}<button data-d="${i}">O‘chirish</button></div></div>`).join('')}`;
+  app.insertAdjacentHTML('beforeend',`<div class="box"><h2>Zaxira va ko‘rinish</h2><div class="row"><button id="exp">Zaxirani yuklab olish</button><button id="th">Tungi/kunduzgi rejim</button></div><label class="mut">Zaxiradan tiklash <input type="file" id="imp" accept=".json"></label></div>`);
+  $('exp').onclick=backup;$('imp').onchange=restore;
+  $('th').onclick=()=>{const dark=db.theme?db.theme==='dark':matchMedia('(prefers-color-scheme:dark)').matches;db.theme=dark?'light':'dark';save();setTheme()};
+  if(s)$('res').onclick=ask;
+  $('file').onchange=async e=>{
+    const f=e.target.files[0];if(!f)return;
+    $('msg').textContent='O‘qilmoqda...';
+    try{
+      const all=parse(await readFile(f));
+      const qs=all.filter(x=>x.q&&x.o&&x.o.length>1&&correctSet(x).length>0).map(({q,o,a})=>({q,o,a}));
+      if(!qs.length)throw new Error('Savol topilmadi. To‘g‘ri javob # yoki * bilan belgilanganini tekshiring.');
+      db.banks.push({name:f.name,qs,wrong:[]});save();setup(db.banks.length-1);
+      const skip=all.length-qs.length;
+      if(skip)$('note').textContent=skip+' ta blok o‘tkazib yuborildi (to‘g‘ri javobi yoki variantlari topilmadi).';
+    }catch(err){$('msg').textContent='Xato: '+err.message}
+  };
+  app.querySelectorAll('[data-s]').forEach(x=>x.onclick=()=>setup(+x.dataset.s));
+  app.querySelectorAll('[data-w]').forEach(x=>x.onclick=()=>start(+x.dataset.w,[...db.banks[x.dataset.w].wrong],true,true));
+  app.querySelectorAll('[data-d]').forEach(x=>x.onclick=()=>{
+    if(x.textContent!=='Rostdan o‘chirilsinmi?'){x.textContent='Rostdan o‘chirilsinmi?';return}
+    db.banks.splice(+x.dataset.d,1);db.session=null;save();home()});
+}
+
+function setup(b){
+  const bank=db.banks[b],n=bank.qs.length;
+  app.innerHTML=`<h1>${esc(bank.name)}</h1><div class="box"><p>Faylda <b>${n} ta savol</b> bor.</p><p id="note" class="mut"></p>
+  <div class="row"><label>Nechanchidan <input type="number" id="from" value="1" min="1" max="${n}"></label><label>Nechanchigacha <input type="number" id="to" value="${n}" min="1" max="${n}"></label></div>
+  <label>Savollar tartibi<select id="qo"><option value="">Ketma-ket</option><option value="1">Aralash</option></select></label>
+  <label>Javob variantlari<select id="oo"><option value="">Ketma-ket</option><option value="1">Aralash</option></select></label>
+  <label>Rejim<select id="mode"><option value="">Mashq: javob darrov tekshiriladi</option><option value="1">Imtihon: natija oxirida</option></select></label>
+  <label>Imtihon vaqti, daqiqa <input type="number" id="min" value="30" min="1"></label>
+  <div class="row"><button class="main" id="go">Boshlash</button><button id="back">Orqaga</button></div></div>`;
+  $('back').onclick=home;
+  $('go').onclick=()=>{
+    const f=+$('from').value,t=+$('to').value;
+    if(!(f>=1&&t<=n&&f<=t)){$('note').textContent=`Oraliq 1 dan ${n} gacha bo‘lsin.`;return}
+    const min=$('mode').value?Math.max(1,+$('min').value||30):0;
+    start(b,Array.from({length:t-f+1},(_,i)=>f-1+i),!!$('qo').value,!!$('oo').value,min);
+  };
+}
+
+function start(b,ids,mixQ,mixO,min){
+  if(mixQ)shuffle(ids);
+  const items=ids.map(id=>{const order=db.banks[b].qs[id].o.map((_,i)=>i);return {id,order:mixO?shuffle(order):order,pick:null}});
+  db.session={b,items,i:0,mixO,end:min?Date.now()+min*60000:0};save();ask();
+}
+
+function ask(){
+  const s=db.session,bank=db.banks[s.b],it=s.items[s.i],q=bank.qs[it.id],ex=!!s.end;
+  const multi=correctSet(q).length>1, picked=Array.isArray(it.pick)?it.pick:it.pick===null?[]:[it.pick];
+  const done=!ex&&it.checked;
+  clearInterval(timer);
+  app.innerHTML=`<p class="mut">${s.i+1} / ${s.items.length} (fayldagi ${it.id+1}-savol) <b id="clock"></b></p><progress max="${s.items.length}" value="${s.i+(done?1:0)}"></progress>
+  <div class="box"><p class="q">${esc(q.q)}</p>${multi?'<p class="mut">Bir nechta javobni tanlang.</p>':''}${it.order.map((k,n)=>`<button class="opt ${done?(correctSet(q).includes(k)?'ok':picked.includes(k)?'no':''):picked.includes(k)?'sel':''}" data-k="${k}" ${done?'disabled':''}><span class="bub">${done?(correctSet(q).includes(k)?'✓':picked.includes(k)?'✗':'ABCDEFGHIJ'[n]||n+1):picked.includes(k)?'✓':'ABCDEFGHIJ'[n]||n+1}</span><span>${esc(q.o[k])}</span></button>`).join('')}
+  ${multi&&!done&&!ex?'<button class="main" id="check" style="width:100%;margin-top:10px">Javobni tekshirish</button>':''}
+  ${done?`<p><b>${isCorrect(picked,q)?'To‘g‘ri javob!':'Noto‘g‘ri javob.'}</b></p>`:''}</div>
+  <div class="row">${ex&&s.i?'<button id="prev">Oldingi</button>':''}${done||ex?`<button class="main" id="next">${s.i+1<s.items.length?'Keyingi savol':'Natijani ko‘rish'}</button>`:''}<button id="quit">Bosh sahifa</button></div>`;
+  $('quit').onclick=home;
+  app.querySelectorAll('[data-k]').forEach(x=>x.onclick=()=>{
+    if(done)return;
+    const k=+x.dataset.k;
+    if(multi){
+      if(!Array.isArray(it.pick))it.pick=[];
+      it.pick=it.pick.includes(k)?it.pick.filter(v=>v!==k):[...it.pick,k];
+      save();ask();return;
+    }
+    it.pick=k;
+    if(ex){save();ask();return}
+    it.checked=true;
+    bumpDone();
+    const w=bank.wrong.indexOf(it.id);
+    if(isCorrect(it.pick,q)){if(w>=0)bank.wrong.splice(w,1)}else if(w<0)bank.wrong.push(it.id);
+    save();ask();
+  });
+  if($('check'))$('check').onclick=()=>{
+    if(!picked.length){alert('Kamida bitta javobni tanlang.');return}
+    it.checked=true;
+    bumpDone();
+    const w=bank.wrong.indexOf(it.id);
+    if(isCorrect(picked,q)){if(w>=0)bank.wrong.splice(w,1)}else if(w<0)bank.wrong.push(it.id);
+    save();ask();
+  };
+  if($('prev'))$('prev').onclick=()=>{s.i--;save();ask()};
+  if(ex){
+    const tick=()=>{const left=Math.ceil((s.end-Date.now())/1000);if(left<=0){finish();return false}
+      $('clock').textContent=`Qoldi: ${left/60|0}:${String(left%60).padStart(2,'0')}`;return true};
+    if(!tick())return;timer=setInterval(tick,1000);
+  }
+  if(done||ex)$('next').onclick=()=>{if(s.i+1<s.items.length){s.i++;save();ask()}else finish()};
+}
+
+function finish(){
+  const s=db.session,bank=db.banks[s.b];
+  const bad=s.items.filter(x=>!isCorrect(x.pick,bank.qs[x.id])).map(x=>x.id),total=s.items.length,good=total-bad.length;
+  clearInterval(timer);
+  if(s.end){bumpDone(s.items.filter(x=>x.pick!==null && x.pick!==undefined && (!Array.isArray(x.pick)||x.pick.length)).length)}
+  if(s.end)s.items.forEach(x=>{const w=bank.wrong.indexOf(x.id);if(isCorrect(x.pick,bank.qs[x.id])){if(w>=0)bank.wrong.splice(w,1)}else if(w<0)bank.wrong.push(x.id)});
+  bank.hist=[...(bank.hist||[]),Math.round(good/total*100)].slice(-5);
+  db.session=null;save();
+  app.innerHTML=`<h1>Natija: ${Math.round(good/total*100)}%</h1><div class="box"><p>To‘g‘ri: ${good} ta<br>Xato: ${bad.length} ta</p>
+  <div class="row">${bad.length?'<button class="main" id="fix">Xatolar ustida ishlash</button>':''}<button id="back">Bosh sahifa</button></div></div>`;
+  app.insertAdjacentHTML('beforeend',s.items.filter(x=>!isCorrect(x.pick,bank.qs[x.id])).map(x=>{const q=bank.qs[x.id],p=Array.isArray(x.pick)?x.pick:x.pick===null?[]:[x.pick];return `<div class="box"><p class="q">${esc(q.q)}</p><p>Sizning javobingiz: ${p.length?p.map(k=>esc(q.o[k])).join(', '):'belgilanmagan'}<br><b>To‘g‘ri javob: ${correctSet(q).map(k=>esc(q.o[k])).join(', ')}</b></p></div>`}).join(''));
+  $('back').onclick=home;
+  if(bad.length)$('fix').onclick=()=>start(s.b,[...bad],true,true);
+}
+
+
+/* ===== Qo‘shimcha o‘quv platformasi funksiyalari ===== */
+const EXTRA_KEY='testMashqExtra1';
+let extra={favorites:{},goal:100,done:{},flashIndex:0,flashShow:false,flashOrder:null};
+try{extra={...extra,...JSON.parse(localStorage.getItem(EXTRA_KEY)||'{}')}}catch(e){}
+function saveExtra(){try{localStorage.setItem(EXTRA_KEY,JSON.stringify(extra))}catch(e){}}
+const today=()=>new Date().toISOString().slice(0,10);
+const icon=(name)=>({home:'⌂',chart:'▥',star:'★',cards:'▣',search:'⌕',target:'◎',trophy:'♜',book:'▤',image:'▧',download:'⇩',sun:'☼',moon:'☾',list:'☷',check:'✓',back:'←',flag:'⚑',heart:'♡'}[name]||'•');
+const favKey=(b,id)=>`${b}:${id}`;
+function allStats(){let qs=0,attempts=0,avg=[];db.banks.forEach(b=>{qs+=b.qs.length;attempts+=(b.hist||[]).length;avg.push(...(b.hist||[]))});return {banks:db.banks.length,qs,attempts,avg:avg.length?Math.round(avg.reduce((a,v)=>a+v,0)/avg.length):0,favs:Object.keys(extra.favorites).filter(k=>extra.favorites[k]).length,done:extra.done[today()]||0}}
+function bumpDone(n=1){extra.done[today()]=(extra.done[today()]||0)+n;saveExtra()}
+function enhancementCSS(){if($('extra-css'))return;const st=document.createElement('style');st.id='extra-css';st.textContent=`
+:root{--glow:color-mix(in srgb,var(--acc) 18%,transparent)}
+body{background-image:radial-gradient(ellipse at 8% 0%,var(--glow),transparent 34%),radial-gradient(ellipse at 95% 18%,color-mix(in srgb,#d9468f 10%,transparent),transparent 28%)}
+.box,.feature-card,.stat-card{transition:transform .22s ease,box-shadow .22s ease,border-color .22s ease;animation:rise .38s both}
+.box:hover,.feature-card:hover,.stat-card:hover{transform:translateY(-2px);box-shadow:0 12px 28px #0000000d;border-color:var(--acc)}
+button{transition:transform .16s ease,background .2s ease,border-color .2s ease,box-shadow .2s ease}button:active{transform:scale(.97)}
+.opt{transition:all .2s ease;animation:rise .25s both}.opt:hover{transform:translateX(3px)}
+@keyframes rise{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:translateY(0)}}
+@keyframes pulse{50%{box-shadow:0 0 0 7px var(--glow)}}
+.extra-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}.brand{font-size:1.1rem;font-weight:800;letter-spacing:-.04em}.brand small{display:block;color:var(--mut);font-size:.72rem;font-weight:500;letter-spacing:0}
+.dash{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:14px 0}.stat-card{background:var(--card);border:1px solid var(--line);border-radius:13px;padding:12px;min-width:0}.stat-icon{font-size:1.25rem;color:var(--acc)}.stat-num{font-size:1.35rem;font-weight:800;line-height:1.3}.stat-label{font-size:.72rem;color:var(--mut)}
+.feature-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:12px 0 18px}.feature-card{border:1px solid var(--line);background:var(--card);border-radius:13px;padding:13px;text-align:left;min-height:86px}.feature-card b{display:block;font-size:.9rem}.feature-card span{font-size:1.3rem;color:var(--acc);display:block;margin-bottom:3px}.feature-card small{color:var(--mut)}
+.offline-info{border-style:dashed}.offline-info p{margin:5px 0}.extra-input{width:100%;margin:8px 0}.pill{display:inline-flex;border-radius:999px;padding:3px 9px;background:var(--glow);font-size:.75rem;color:var(--acc)}
+.nav-grid{display:grid;grid-template-columns:repeat(8,1fr);gap:5px;margin:12px 0}.nav-dot{min-height:34px;padding:4px;border-radius:8px;font-size:.8rem}.nav-dot.answered{background:var(--ok);border-color:var(--okb)}.nav-dot.current{outline:2px solid var(--acc)}.nav-dot.flagged{box-shadow:inset 0 -3px #d97706}
+.flash-stage{max-width:720px;margin:22px auto 14px}.flash-topline{display:flex;align-items:center;justify-content:space-between;gap:12px;color:var(--mut);font-size:.86rem}.flash-progress{height:5px;border-radius:99px;background:var(--line);overflow:hidden;margin:12px 0 22px}.flash-progress>span{display:block;height:100%;background:linear-gradient(90deg,#5b45e0,#d9468f);border-radius:99px;transition:width .35s ease}.flash-wrap{perspective:1200px;margin:18px 0}.flash-card{position:relative;min-height:300px;display:grid;place-items:center;text-align:center;padding:34px 28px;border-radius:24px;border:1px solid color-mix(in srgb,var(--acc) 24%,var(--line));background:linear-gradient(145deg,var(--card),color-mix(in srgb,var(--acc) 7%,var(--card)));font-size:1.28rem;font-weight:650;cursor:pointer;box-shadow:0 20px 55px #3825a51a;transition:transform .65s cubic-bezier(.2,.75,.2,1);transform-style:preserve-3d;user-select:none}.flash-card.flipped{transform:rotateY(180deg)}.flash-face{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:34px 28px;backface-visibility:hidden;-webkit-backface-visibility:hidden}.flash-face small{font-size:.76rem;letter-spacing:.12em;text-transform:uppercase;color:var(--acc);font-weight:800}.flash-face p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}.flash-back{transform:rotateY(180deg);color:var(--okb)}.flash-hint{font-size:.82rem;color:var(--mut);font-weight:450}.flash-actions{display:flex;justify-content:center;align-items:center;gap:9px;flex-wrap:wrap}.flash-actions button{min-width:46px}.flash-main{min-width:180px!important}.flash-toolbar{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:16px}.flash-toolbar button{font-size:.88rem}.flash-key{font-size:.78rem;color:var(--mut);text-align:center;margin-top:14px}.flash-card:focus-visible{outline:3px solid var(--acc);outline-offset:4px}
+
+.achievement{display:inline-flex;align-items:center;gap:6px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;margin:4px;font-size:.8rem}.achievement.lock{opacity:.42;filter:grayscale(1)}
+@media(max-width:520px){main{padding:20px 13px}.dash{grid-template-columns:repeat(2,minmax(0,1fr))}.nav-grid{grid-template-columns:repeat(6,1fr)}h1{font-size:1.3rem}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+`;document.head.appendChild(st)}
+function renderDashboard(){
+ const st=allStats(),goal=Math.max(1,+extra.goal||100),pct=Math.min(100,Math.round(st.done/goal*100));
+ const earned=[st.attempts>=1?'🎯 Birinchi test':'',st.attempts>=5?'🔥 5 ta test':'',st.avg>=80?'🏅 80%+ natija':'',st.favs>=5?'⭐ 5 ta sevimli savol':''].filter(Boolean);
+ const html=`<section id="extra-dashboard"><div class="extra-head"><div class="brand">🩺 MedTest <small>Bilimingizni sinang, natijangizni kuzating</small></div><div class="row"><span id="network-state" class="pill" aria-live="polite">${navigator.onLine?'● Online':'● Offline'}</span><button id="pwa-install" title="Ilovani o‘rnatish">📲 O‘rnatish</button><button id="extra-theme" title="Rang rejimi">${db.theme==='dark'?'☀️':'🌙'}</button></div></div>
+ <div class="dash"><div class="stat-card"><div class="stat-icon">▤</div><div class="stat-num">${st.banks}</div><div class="stat-label">Test to‘plami</div></div><div class="stat-card"><div class="stat-icon">❔</div><div class="stat-num">${st.qs}</div><div class="stat-label">Jami savollar</div></div><div class="stat-card"><div class="stat-icon">％</div><div class="stat-num">${st.avg}%</div><div class="stat-label">O‘rtacha natija</div></div><div class="stat-card"><div class="stat-icon">★</div><div class="stat-num">${st.favs}</div><div class="stat-label">Sevimlilar</div></div></div>
+ <div class="box"><div class="row" style="justify-content:space-between"><b>🎯 Bugungi maqsad</b><span class="pill">${st.done}/${goal} savol</span></div><progress max="100" value="${pct}"></progress><div class="row"><label class="mut">Maqsad: <input id="daily-goal" type="number" min="1" max="1000" value="${goal}" style="width:75px"></label><span class="mut">${pct}% bajarildi</span></div></div>
+ <div class="box offline-info"><b>📴 Offline rejim</b><p class="mut">Yuklangan testlar, javoblar, sevimlilar va statistika ushbu qurilmada saqlanadi. Birinchi marta ilovani internet bilan ochib, resurslar yuklanishini kuting.</p><small id="storage-state" class="mut">Qurilma xotirasi tekshirilmoqda…</small></div><div class="feature-grid"><button class="feature-card" id="open-stats"><span>📊</span><b>Statistika</b><small>Natijalar tahlili</small></button><button class="feature-card" id="open-favs"><span>⭐</span><b>Sevimli savollar</b><small>${st.favs} ta saqlangan</small></button><button class="feature-card" id="open-flash"><span>🃏</span><b>Flashcards</b><small>Kartochka bilan yodlash</small></button><button class="feature-card" id="open-achieve"><span>🏆</span><b>Yutuqlar</b><small>${earned.length} ta ochilgan</small></button></div></section>`;
+ app.insertAdjacentHTML('afterbegin',html);
+ $('pwa-install').onclick=async()=>{if(window.__installPrompt){window.__installPrompt.prompt();await window.__installPrompt.userChoice;window.__installPrompt=null}else alert('O‘rnatish uchun sayt HTTPS yoki localhost orqali ochilishi kerak. Brauzer menyusidan “Ilovani o‘rnatish” yoki “Add to Home Screen”ni tanlang.');};
+ $('extra-theme').onclick=()=>{db.theme=db.theme==='dark'?'light':'dark';save();setTheme();home()};
+ $('daily-goal').onchange=()=>{extra.goal=Math.max(1,Math.min(1000,+$('daily-goal').value||100));saveExtra();home()};
+ $('open-stats').onclick=showStats;$('open-favs').onclick=showFavorites;$('open-flash').onclick=showFlashcards;$('open-achieve').onclick=showAchievements;
+ const search=document.createElement('div');search.className='box';search.innerHTML=`<b>🔎 Savollar va testlarni qidirish</b><input id="global-search" class="extra-input" placeholder="Savol yoki fan nomini yozing..."/><div id="search-results" class="mut"></div>`;
+ $('extra-dashboard').after(search);$('global-search').oninput=searchEverywhere;
+}
+function enhanceHome(){enhancementCSS();renderDashboard();
+ const net=$('network-state');if(net){const paint=()=>{net.textContent=navigator.onLine?'● Online':'● Offline';net.style.background=navigator.onLine?'var(--ok)':'var(--no)';net.style.color=navigator.onLine?'var(--okb)':'var(--nob)'};paint();window.addEventListener('online',paint);window.addEventListener('offline',paint)}
+ const st=$('storage-state');if(st&&navigator.storage?.estimate){navigator.storage.estimate().then(x=>{const used=Math.round((x.usage||0)/1048576*10)/10;const quota=Math.round((x.quota||0)/1048576);st.textContent=`Qurilmada taxminan ${used} MB ishlatilmoqda${quota?` · ${quota} MB ajratilgan`:''}.`}).catch(()=>{st.textContent='Mahalliy xotira faol.'})}
+}
+function searchEverywhere(){const q=$('global-search').value.trim().toLowerCase(),out=$('search-results');if(!q){out.textContent='Qidirish uchun so‘z kiriting.';return}let hits=[];db.banks.forEach((b,bi)=>b.qs.forEach((x,qi)=>{if((x.q+' '+x.o.join(' ')).toLowerCase().includes(q))hits.push({b:bi,id:qi,name:b.name,q:x.q})}));out.innerHTML=hits.slice(0,30).map(x=>`<button class="opt" data-find="${x.b}:${x.id}"><span>${esc(x.name)}</span><span>${esc(x.q)}</span></button>`).join('')||'Mos savol topilmadi.';out.querySelectorAll('[data-find]').forEach(el=>el.onclick=()=>{const [b,id]=el.dataset.find.split(':').map(Number);start(b,[id],false,false,0)})}
+function showStats(){const st=allStats();app.innerHTML=`<h1>📊 Statistika</h1><div class="box"><div class="dash"><div class="stat-card"><div class="stat-num">${st.attempts}</div><div class="stat-label">Test urinishlari</div></div><div class="stat-card"><div class="stat-num">${st.avg}%</div><div class="stat-label">O‘rtacha natija</div></div><div class="stat-card"><div class="stat-num">${st.qs}</div><div class="stat-label">Savollar</div></div><div class="stat-card"><div class="stat-num">${st.done}</div><div class="stat-label">Bugun ishlangan</div></div></div>${db.banks.map(b=>`<p><b>${esc(b.name)}</b><br><span class="mut">${b.qs.length} savol · ${b.wrong.length} xato · Natijalar: ${(b.hist||[]).map(v=>v+'%').join(' / ')||'hali yo‘q'}</span></p>`).join('')||'Hozircha statistika yo‘q.'}<button id="stats-print" class="main">🖨️ Hisobotni PDF saqlash</button> <button id="stats-back">← Orqaga</button></div>`;$('stats-back').onclick=home;$('stats-print').onclick=()=>window.print()}
+function showFavorites(){let list=[];Object.keys(extra.favorites).filter(k=>extra.favorites[k]).forEach(k=>{const [b,id]=k.split(':').map(Number);if(db.banks[b]?.qs[id])list.push({b,id,q:db.banks[b].qs[id]})});app.innerHTML=`<h1>⭐ Sevimli savollar</h1><div class="box">${list.map(x=>`<div class="box"><b>${esc(x.q.q)}</b><p class="mut">${esc(db.banks[x.b].name)}</p><button data-favtest="${x.b}:${x.id}">Ishlash</button><button data-unfav="${x.b}:${x.id}">Olib tashlash</button></div>`).join('')||'Hozircha saqlangan savollar yo‘q.'}<button id="fav-back">← Orqaga</button></div>`;$('fav-back').onclick=home;app.querySelectorAll('[data-favtest]').forEach(x=>x.onclick=()=>{const [b,id]=x.dataset.favtest.split(':').map(Number);start(b,[id],false,false,0)});app.querySelectorAll('[data-unfav]').forEach(x=>x.onclick=()=>{delete extra.favorites[x.dataset.unfav];saveExtra();showFavorites()})}
+function showFlashcards(){
+ let source=[];db.banks.forEach((b,bi)=>b.qs.forEach((q,id)=>source.push({b:bi,id,q})));
+ if(!source.length){app.innerHTML='<h1>🃏 Flashcards</h1><div class="box">Avval test faylini yuklang.<p><button id="fcback">Orqaga</button></p></div>';$('fcback').onclick=home;return}
+ if(!Array.isArray(extra.flashOrder)||extra.flashOrder.length!==source.length||extra.flashOrder.some(i=>i<0||i>=source.length))extra.flashOrder=source.map((_,i)=>i);
+ const list=extra.flashOrder.map(i=>source[i]);
+ let idx=Math.max(0,Math.min(extra.flashIndex||0,list.length-1)),x=list[idx],ans=correctSet(x.q).map(k=>x.q.o[k]).join('\n');
+ const shown=!!extra.flashShow,pct=Math.round((idx+1)/list.length*100);
+ app.innerHTML=`<section class="flash-stage">
+ <div class="extra-head"><div><div class="brand">🃏 Flashcards</div><small class="mut">Faol eslab qolish orqali o‘rganing</small></div><button id="fc-back" title="Bosh sahifa">← Orqaga</button></div>
+ <div class="flash-topline"><span>${idx+1} / ${list.length} kartochka</span><span>${pct}%</span></div><div class="flash-progress"><span style="width:${pct}%"></span></div>
+ <div class="flash-topline"><span class="pill">${esc(db.banks[x.b].name)}</span><span>${shown?'Javob tomoni':'Savol tomoni'}</span></div>
+ <div class="flash-wrap"><div class="flash-card ${shown?'flipped':''}" id="flash-card" role="button" tabindex="0" aria-label="Kartochkani ag‘darish">
+ <div class="flash-face"><small>✦ SAVOL</small><p>${esc(x.q.q)}</p><span class="flash-hint">Javobni ko‘rish uchun kartochkani bosing</span></div>
+ <div class="flash-face flash-back"><small>✓ JAVOB</small><p>${esc(ans)}</p><span class="flash-hint">Qayta savolga o‘tish uchun bosing</span></div>
+ </div></div>
+ <div class="flash-actions"><button id="fc-prev" aria-label="Oldingi kartochka">←</button><button class="main flash-main" id="fc-flip">${shown?'Savolni ko‘rish':'Javobni ko‘rish'}</button><button id="fc-next" aria-label="Keyingi kartochka">→</button></div>
+ <div class="flash-toolbar"><button id="fc-hint">💡 Maslahat</button><button id="fc-speak">🔊 O‘qib berish</button><button id="fc-shuffle">🔀 Aralashtirish</button><button id="fc-restart">↺ Qayta boshlash</button></div>
+ <div id="fc-message" class="flash-key">Kartochkani bosib javobni oching · Klaviaturada ← → tugmalari bilan o‘ting</div>
+ </section>`;
+ const flip=()=>{extra.flashShow=!extra.flashShow;saveExtra();showFlashcards()};
+ $('flash-card').onclick=flip;$('flash-card').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();flip()}};$('fc-flip').onclick=flip;
+ $('fc-prev').onclick=()=>{extra.flashIndex=(idx-1+list.length)%list.length;extra.flashShow=false;saveExtra();showFlashcards()};
+ $('fc-next').onclick=()=>{extra.flashIndex=(idx+1)%list.length;extra.flashShow=false;saveExtra();showFlashcards()};
+ $('fc-shuffle').onclick=()=>{extra.flashOrder=shuffle([...extra.flashOrder]);extra.flashIndex=0;extra.flashShow=false;saveExtra();showFlashcards()};
+ $('fc-restart').onclick=()=>{extra.flashIndex=0;extra.flashShow=false;extra.flashOrder=source.map((_,i)=>i);saveExtra();showFlashcards()};
+ $('fc-hint').onclick=()=>{const clue=ans.split('\n').map(a=>'• '+(a.trim()?a.trim()[0]+'…':'')+' ('+a.length+' belgi)').join('  ');$('fc-message').textContent=shown?'Maslahat: javobni yopib, savolga yana bir bor mustaqil javob bering.':'Javobga ishora: '+clue};
+ $('fc-speak').onclick=()=>{if(!('speechSynthesis' in window)){ $('fc-message').textContent='Bu brauzer ovozli o‘qishni qo‘llab-quvvatlamaydi.';return}speechSynthesis.cancel();const u=new SpeechSynthesisUtterance((shown?'Javob. ':'Savol. ')+(shown?ans:x.q.q));u.lang='uz-UZ';u.rate=.92;speechSynthesis.speak(u);$('fc-message').textContent='🔊 Ovozli o‘qish boshlandi.'};
+ $('fc-back').onclick=()=>{if('speechSynthesis'in window)speechSynthesis.cancel();home()};
+ document.onkeydown=e=>{if(e.target.matches('input,textarea,select'))return;if(e.key==='ArrowRight')$('fc-next')?.click();if(e.key==='ArrowLeft')$('fc-prev')?.click();if(e.key===' '){e.preventDefault();$('fc-flip')?.click()}};
+}
+function showAchievements(){const st=allStats(),items=[['🎯','Birinchi qadam',st.attempts>=1],['🔥','5 ta test',st.attempts>=5],['🏅','80% natija',st.avg>=80],['⭐','5 ta sevimli savol',st.favs>=5],['📚','100 ta savol bazada',st.qs>=100],['🌞','Kunlik maqsad',st.done>=Math.max(1,+extra.goal||100)]];app.innerHTML=`<h1>🏆 Yutuqlar</h1><div class="box">${items.map(x=>`<span class="achievement ${x[2]?'':'lock'}">${x[0]} ${x[1]} ${x[2]?'✓':'🔒'}</span>`).join('')}<p class="mut">Yangi yutuqlarni ochish uchun test ishlashda davom eting.</p><button id="ach-back">← Orqaga</button></div>`;$('ach-back').onclick=home}
+function enhanceQuiz(){
+ enhancementCSS();const s=db.session;if(!s)return;const bank=db.banks[s.b],it=s.items[s.i],q=bank.qs[it.id];
+ const star=!!extra.favorites[favKey(s.b,it.id)];const tools=document.createElement('div');tools.className='row';tools.style.margin='10px 0';tools.innerHTML=`<button id="fav-toggle">${star?'★ Saqlangan':'☆ Sevimliga'}</button><button id="nav-toggle">☷ Savollar navigatori</button>`;
+ const card=app.querySelector('.box');card?.appendChild(tools);
+ $('fav-toggle').onclick=()=>{const k=favKey(s.b,it.id);if(extra.favorites[k])delete extra.favorites[k];else extra.favorites[k]=true;saveExtra();enhanceQuiz()};
+ $('nav-toggle').onclick=()=>{let old=$('question-nav');if(old){old.remove();return}const nav=document.createElement('div');nav.id='question-nav';nav.className='nav-grid';nav.innerHTML=s.items.map((v,i)=>`<button class="nav-dot ${i===s.i?'current':''} ${v.checked?'answered':''}" data-jump="${i}">${i+1}</button>`).join('');tools.after(nav);nav.querySelectorAll('[data-jump]').forEach(b=>b.onclick=()=>{s.i=+b.dataset.jump;save();ask()})};
+}
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();window.__installPrompt=e});
+if(navigator.storage?.persist){navigator.storage.persist().catch(()=>{});}
+if('serviceWorker' in navigator && (location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1'))window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(err=>console.warn('Offline rejimni yoqib bo‘lmadi:',err)));
+const oldHome=home;home=function(){oldHome();enhanceHome()};
+const oldAsk=ask;ask=function(){oldAsk();enhanceQuiz()};
+
+home();
+</script>
+</body>
+</html>
